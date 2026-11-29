@@ -86,18 +86,20 @@
                     : "text-zinc-300 font-medium"}
                 >{matchedPrefix}</span><span class={isSelected ? "text-zinc-100" : "text-zinc-400"}>{remaining}</span></span>
 
-              <!-- Seta indicadora -->
-              <span class="text-zinc-500 text-[10px] shrink-0">➔</span>
+              {#if s.command && s.command !== s.alias}
+                <!-- Seta indicadora -->
+                <span class="text-zinc-500 text-[10px] shrink-0">➔</span>
 
-              <!-- Comando que será executado -->
-              <span
-                class="font-medium max-w-[220px] truncate text-[11px] px-1.5 py-0.5 rounded border {isSelected
-                  ? 'text-emerald-400 bg-emerald-950/50 border-emerald-500/30'
-                  : 'text-emerald-500/80 bg-emerald-950/20 border-emerald-500/10'}"
-                title={s.command}
-              >
-                {s.command}
-              </span>
+                <!-- Comando que será executado -->
+                <span
+                  class="font-medium max-w-[220px] truncate text-[11px] px-1.5 py-0.5 rounded border {isSelected
+                    ? 'text-emerald-400 bg-emerald-950/50 border-emerald-500/30'
+                    : 'text-emerald-500/80 bg-emerald-950/20 border-emerald-500/10'}"
+                  title={s.command}
+                >
+                  {s.command}
+                </span>
+              {/if}
             </div>
 
             {#if isSelected && suggestions.length === 1}
