@@ -120,7 +120,7 @@
   }
 </script>
 
-<Modal {show} title="Pasta de Configuração" widthClass="w-[480px]" onClose={handleClose}>
+<Modal {show} title="Diretório de Configurações" widthClass="w-[460px]" onClose={handleClose}>
   {#snippet icon()}
     <svg
       class="text-sky-400 shrink-0"
@@ -139,38 +139,27 @@
     </svg>
   {/snippet}
 
-  <div class="flex flex-col gap-3.5 py-1 text-xs text-(--text-base)">
-    <!-- Explicação rápida -->
-    <p class="text-(--text-muted) leading-relaxed">
-      Defina onde os arquivos de configuração do Xterminium (<code class="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[11px]">ssh.json</code>, <code class="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[11px]">theme.json</code>, etc.) são salvos. Ao alterar, os arquivos existentes serão movidos para o novo local.
-    </p>
-
-    <!-- Pasta Atual -->
-    <div class="bg-black/5 dark:bg-white/5 border border-(--border-subtle) rounded-lg p-2.5 flex flex-col gap-1">
-      <div class="flex items-center justify-between text-[11px] text-(--text-muted)">
-        <span class="font-medium">Diretório em uso:</span>
-        {#if isCustom}
-          <span class="text-amber-400 font-semibold px-1.5 py-0.2 rounded bg-amber-400/10 text-[10px]">Personalizado</span>
-        {:else}
-          <span class="text-emerald-400 font-semibold px-1.5 py-0.2 rounded bg-emerald-400/10 text-[10px]">Padrão do Sistema</span>
-        {/if}
-      </div>
-      <div class="font-mono text-[11px] break-all select-all text-(--text-base) bg-black/10 dark:bg-black/30 p-1.5 rounded border border-(--border-subtle)">
-        {currentPath || "Carregando..."}
-      </div>
-    </div>
-
-    <!-- Campo Nova Pasta -->
+  <div class="flex flex-col gap-3 py-1 text-xs text-(--text-base)">
+    <!-- Campo único: Diretório de Configurações -->
     <div class="flex flex-col gap-1.5">
-      <label for="config-target-path" class="font-medium text-xs text-(--text-base)">
-        Novo local de configuração:
-      </label>
+      <div class="flex items-center justify-between">
+        <label for="config-target-path" class="font-medium text-xs text-(--text-base)">
+          Diretório de Configurações
+        </label>
+        <span
+          class="font-semibold px-1.5 py-0.5 rounded text-[10px] {isCustom
+            ? 'text-amber-400 bg-amber-400/10'
+            : 'text-emerald-400 bg-emerald-400/10'}"
+        >
+          {isCustom ? "Personalizado" : "Padrão"}
+        </span>
+      </div>
       <div class="flex items-center gap-1.5">
         <input
           id="config-target-path"
           type="text"
           class="flex-1 bg-black/5 dark:bg-white/5 border border-(--border-subtle) rounded-lg px-2.5 py-1.5 text-xs text-(--text-base) outline-none focus:border-sky-400 font-mono transition-colors"
-          placeholder="Caminho completo da pasta..."
+          placeholder="Caminho da pasta de configurações..."
           bind:value={targetPath}
           disabled={loading}
         />
@@ -189,13 +178,13 @@
       </div>
 
       {#if targetPath !== defaultPath}
-        <div class="flex justify-end mt-0.5">
+        <div class="flex justify-end">
           <button
             type="button"
             class="text-[11px] text-sky-400 hover:underline cursor-pointer bg-transparent border-none p-0"
             onclick={handleResetDefault}
           >
-            Restaurar para pasta padrão ({defaultPath})
+            Restaurar padrão
           </button>
         </div>
       {/if}
@@ -234,7 +223,7 @@
           {/each}
         </ul>
         <p class="text-xs text-(--text-base) font-medium">
-          Deseja sobrescrever os arquivos já existentes no destino com os seus arquivos atuais?
+          Deseja sobrescrever os arquivos do destino ou apenas carregar os arquivos que já estão lá?
         </p>
         <div class="flex items-center justify-end gap-2 pt-1">
           <Button
@@ -250,9 +239,9 @@
             size="sm"
             disabled={loading}
             onclick={() => executeMigration(targetPath.trim(), false)}
-            title="Mantém os arquivos que já existirem na pasta nova e move apenas os restantes"
+            title="Carrega os arquivos que já existem na pasta de destino sem sobrescrevê-los"
           >
-            Não Sobrescrever
+            Apenas Carregar
           </Button>
           <Button
             variant="warn"

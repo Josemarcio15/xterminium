@@ -275,12 +275,12 @@
     term.onData((data) => {
       aliasSug.onUserInput();
 
-      // Limpa o scrollback de verdade no xterm quando o usuário executa `clear` ou `cls`
       if (data === "\r" && term) {
         const buf = term.buffer.active;
         const line = buf.getLine(buf.baseY + buf.cursorY)?.translateToString(true).trim() || "";
+        // Limpa apenas o scrollback (sem apagar o prompt de 2 linhas) ao executar `clear` ou `cls`
         if (/(?:^|\s|[$#>❯])\s*(clear|cls)$/i.test(line)) {
-          setTimeout(() => term?.clear(), 60);
+          setTimeout(() => term?.write("\x1b[3J"), 60);
         }
         // Limpa o cache de diretórios SSH ao mudar de pasta com `cd`
         if (/(?:^|\s|[$#>❯])\s*cd\b/i.test(line)) {

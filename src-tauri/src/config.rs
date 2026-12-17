@@ -48,17 +48,17 @@ pub fn resolve_universal_path(raw: &str) -> String {
 
     let home = crate::platform::home_dir();
 
-    // 1. Tratamento para `~` ou `$HOME`
-    if trimmed == "~" || trimmed == "$HOME" {
-        return home.to_string_lossy().to_string();
-    }
-    if trimmed.starts_with("~/") || trimmed.starts_with("~\\") {
-        let sub = &trimmed[2..].replace('\\', "/");
-        return home.join(sub).to_string_lossy().to_string();
-    }
-    if trimmed.starts_with("$HOME/") || trimmed.starts_with("$HOME\\") {
-        let sub = &trimmed[6..].replace('\\', "/");
-        return home.join(sub).to_string_lossy().to_string();
+    // 1. Tratamento para `~`, `$HOME`, `$USER`, `$USERPROFILE`, `%USERPROFILE%`
+    for prefix in ["~", "$HOME", "$USER", "$USERPROFILE", "%USERPROFILE%"] {
+        if trimmed == prefix {
+            return home.to_string_lossy().to_string();
+        }
+        let slash = format!("{}/", prefix);
+        let bslash = format!("{}\\", prefix);
+        if trimmed.starts_with(&slash) || trimmed.starts_with(&bslash) {
+            let sub = &trimmed[prefix.len() + 1..].replace('\\', "/");
+            return home.join(sub).to_string_lossy().to_string();
+        }
     }
 
     // 2. Se o arquivo existe exatamente como especificado
@@ -233,6 +233,25 @@ pub fn pick_config_folder() -> Result<Option<String>, String> {
         .pick_folder();
 
     Ok(folder.map(|p| p.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+pub fn load_local_config(filename: String) -> Result<String, String> {
+    let dir = get_default_config_dir();
+    let file_path = dir.join(format!("{}.json", filename));
+    if file_path.exists() {
+        std::fs::read_to_string(file_path).map_err(|e| e.to_string())
+    } else {
+        Ok("".to_string())
+    }
+}
+
+#[tauri::command]
+pub fn save_local_config(filename: String, content: String) -> Result<(), String> {
+    let dir = get_default_config_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file_path = dir.join(format!("{}.json", filename));
+    write_atomic(&file_path, &content)
 }
 
 #[tauri::command]

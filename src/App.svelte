@@ -2,6 +2,11 @@
   import { onMount, tick } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import { invoke } from "@tauri-apps/api/core";
+  import {
+    getCurrentWindow,
+    PhysicalPosition,
+    PhysicalSize,
+  } from "@tauri-apps/api/window";
   import Titlebar from "./shared/layout/Titlebar.svelte";
   import ResizeHandles from "./shared/layout/ResizeHandles.svelte";
   import TerminalView from "./features/terminal/components/TerminalView.svelte";
@@ -244,16 +249,85 @@
       }
     }, 2500);
 
+    let unlistenMoved: (() => void) | undefined;
+    let unlistenResized: (() => void) | undefined;
+    let saveBoundsTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const appWindow = getCurrentWindow();
+
+    invoke<string>("load_local_config", { filename: "local_window" })
+      .then((rawBounds) => {
+        if (!rawBounds) return;
+        const b = JSON.parse(rawBounds);
+        if (
+          Number.isFinite(b?.width) &&
+          Number.isFinite(b?.height) &&
+          b.width >= 300 &&
+          b.height >= 200
+        ) {
+          appWindow.setSize(new PhysicalSize(b.width, b.height)).catch(() => {});
+        }
+        if (Number.isFinite(b?.x) && Number.isFinite(b?.y)) {
+          appWindow.setPosition(new PhysicalPosition(b.x, b.y)).catch(() => {});
+        }
+      })
+      .catch(() => {});
+
+    const scheduleSaveBounds = () => {
+      clearTimeout(saveBoundsTimer);
+      saveBoundsTimer = setTimeout(async () => {
+        try {
+          if (await appWindow.isMinimized()) return;
+          const [pos, size] = await Promise.all([
+            appWindow.outerPosition(),
+            appWindow.innerSize(),
+          ]);
+          if (size.width >= 300 && size.height >= 200) {
+            await invoke("save_local_config", {
+              filename: "local_window",
+              content: JSON.stringify({
+                x: pos.x,
+                y: pos.y,
+                width: size.width,
+                height: size.height,
+              }),
+            });
+          }
+        } catch {}
+      }, 300);
+    };
+
+    appWindow.onMoved(scheduleSaveBounds).then((fn) => (unlistenMoved = fn));
+    appWindow.onResized(scheduleSaveBounds).then((fn) => (unlistenResized = fn));
+
     return () => {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("focus", handleWindowFocus);
       clearInterval(titleInterval);
       clearTimeout(updateTimeout);
+      clearTimeout(saveBoundsTimer);
       if (unlistenOut) unlistenOut();
       if (unlistenExit) unlistenExit();
+      if (unlistenMoved) unlistenMoved();
+      if (unlistenResized) unlistenResized();
     };
   });
+  function handleGlobalKeydown(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === "=" || e.key === "+" || e.code === "NumpadAdd") {
+      e.preventDefault();
+      configStore.applyUiZoom(configStore.uiZoom + 0.05);
+    } else if (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract") {
+      e.preventDefault();
+      configStore.applyUiZoom(configStore.uiZoom - 0.05);
+    } else if (e.key === "0" || e.code === "Numpad0") {
+      e.preventDefault();
+      configStore.applyUiZoom(1);
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleGlobalKeydown} />
 
 <div
   class="flex flex-col w-full h-full overflow-hidden rounded-(--window-radius) bg-(--bg-base)"

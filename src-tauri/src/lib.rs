@@ -12,7 +12,7 @@ pub mod window;
 use clipboard::{read_clipboard, write_clipboard};
 use config::{
     change_config_location, check_migration_target, get_config_location, load_config,
-    pick_config_folder, resolve_path, save_config,
+    load_local_config, pick_config_folder, resolve_path, save_config, save_local_config,
 };
 use cpu::{get_cpu_temp, get_cpu_usage, CpuMonitorState};
 use pty::{close_pty, get_pty_cwd, get_pty_status, list_subdirectories, resize_pty, spawn_pty, write_pty, PtyState};
@@ -47,7 +47,9 @@ pub fn run() {
             read_clipboard,
             write_clipboard,
             load_config,
+            load_local_config,
             save_config,
+            save_local_config,
             get_config_location,
             resolve_path,
             check_migration_target,

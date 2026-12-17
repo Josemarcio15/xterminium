@@ -173,6 +173,35 @@
 
     <div class="h-px bg-(--border-subtle) mb-3"></div>
 
+    <!-- Escala / Zoom da Interface -->
+    <div class="mb-3 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-(--text-muted) font-medium">Escala da Interface (Zoom)</span>
+        <div class="flex items-center gap-2">
+          <span class="text-(--text-base) font-mono">{Math.round(configStore.uiZoom * 100)}%</span>
+          {#if configStore.uiZoom !== 1}
+            <button
+              type="button"
+              class="text-[11px] text-violet-400 hover:text-violet-300 cursor-pointer"
+              onclick={() => configStore.applyUiZoom(1)}
+              title="Restaurar 100%"
+            >
+              100%
+            </button>
+          {/if}
+        </div>
+      </div>
+      <input
+        type="range"
+        min="50"
+        max="150"
+        step="5"
+        value={Math.round(configStore.uiZoom * 100)}
+        oninput={(e) => configStore.applyUiZoom(Number(e.currentTarget.value) / 100)}
+        class="w-full accent-violet-500 cursor-pointer"
+      />
+    </div>
+
     <ThemeShapesSliders {draft} onUpdate={updateDraftValue} />
 
     <ThemeEffectControls {draft} onUpdate={updateDraftValue} />

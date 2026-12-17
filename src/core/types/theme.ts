@@ -748,8 +748,8 @@ export function applyThemeToDom(theme: AppTheme): void {
   // Padding do Terminal
   const termPad = typeof theme.terminalPadding === "number" ? theme.terminalPadding : 24;
   r.setProperty("--terminal-padding-bottom", `${termPad}px`);
-  r.setProperty("--terminal-padding-x", `${Math.round(termPad * 0.5)}px`);
-  r.setProperty("--terminal-padding-top", `${Math.round(termPad * 0.35)}px`);
+  r.setProperty("--terminal-padding-x", `${termPad}px`);
+  r.setProperty("--terminal-padding-top", `${termPad}px`);
 
   // Nível de Elevação / Sombras (0: Flat, 1: Sutil, 2: Padrão/Médio, 3: Elevado, 4: Alto Relevo)
   const elev = typeof theme.elevation === "number" ? theme.elevation : 1;

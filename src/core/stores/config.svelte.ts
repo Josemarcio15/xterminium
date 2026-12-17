@@ -16,6 +16,13 @@ import {
   applyThemeToDom,
 } from "../types";
 import { ConfigService } from "../services/config.service";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+
+function clampZoom(raw: number): number {
+  if (!Number.isFinite(raw) || raw < 0.5 || raw > 1.5) return 1.0;
+  return Math.round(raw * 100) / 100;
+}
 
 const loaders = {
   hosts: () => ConfigService.loadSshHosts(),
@@ -41,6 +48,7 @@ export class ConfigStore {
   customThemes = $state<AppTheme[]>([]);
   shells = $state<ShellsConfig>({ default: null, custom: [] });
   vpsPipeline = $state<VpsPipelineConfig>({ ...defaultVpsPipeline });
+  uiZoom = $state<number>(1.0);
   initialized = $state(false);
 
   #initPromise: Promise<void> | null = null;
@@ -98,6 +106,16 @@ export class ConfigStore {
       this.shells = sh;
       this.vpsPipeline = vp;
       applyThemeToDom(t);
+      try {
+        const rawZoom = await invoke<string>("load_local_config", {
+          filename: "local_zoom",
+        });
+        if (rawZoom) {
+          const parsed = JSON.parse(rawZoom);
+          this.uiZoom = clampZoom(Number(parsed?.zoom));
+        }
+      } catch {}
+      await this.applyUiZoom(this.uiZoom, false);
       this.initialized = true;
       this.#hookFocusReload();
     })().catch((e) => {
@@ -288,6 +306,23 @@ export class ConfigStore {
     await this.#refresh("theme");
     this.applyTheme({ ...defaultTheme });
     await ConfigService.saveTheme(this.theme);
+  }
+
+  // Escala / Zoom da Interface (local na máquina)
+  async applyUiZoom(zoom: number, persist = true) {
+    const clamped = clampZoom(zoom);
+    this.uiZoom = clamped;
+    if (persist) {
+      invoke("save_local_config", {
+        filename: "local_zoom",
+        content: JSON.stringify({ zoom: clamped }),
+      }).catch((e) => console.error("[config] falha ao salvar zoom da UI:", e));
+    }
+    try {
+      await getCurrentWebview().setZoom(clamped);
+    } catch (e) {
+      console.error("[config] falha ao aplicar zoom da UI:", e);
+    }
   }
 
   // Temas Customizados
